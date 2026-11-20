@@ -1,0 +1,13 @@
+{
+  "source": "code-archive: freshkart-order-orbit-main.zip",
+  "capabilities": [
+    {"capability": "code", "source": "TanStack Start app shell, shop.ts, freshkart-ui.tsx, freshkart-store.tsx, styles.css", "outcome": "migrate", "status": "in_progress", "next_action": "Bring in and finish every route"},
+    {"capability": "schema", "source": "none (no database in source)", "outcome": "not_applicable", "status": "verified", "next_action": "User asked for no Cloud or database; future Flask + MongoDB API"},
+    {"capability": "records", "source": "mock data in src/lib/shop.ts", "outcome": "migrate as mock seed", "status": "in_progress", "next_action": "Seed demo products, areas, riders, orders"},
+    {"capability": "auth identities", "source": "demo staff accounts only, customers are guests", "outcome": "frontend demo gate per brief", "status": "in_progress", "next_action": "Demo admin and rider sign-in"},
+    {"capability": "uploaded file bytes", "source": "public/images/*.png (3 photos)", "outcome": "migrate to Lovable Assets", "status": "verified", "next_action": "none"},
+    {"capability": "external providers", "source": "VITE_API_BASE_URL (future REST backend)", "outcome": "preserve as config", "status": "in_progress", "next_action": "REST service adapter ready for the future backend"},
+    {"capability": "public endpoints / webhooks / schedules / secrets", "source": "none", "outcome": "not_applicable", "status": "verified", "next_action": "none"},
+    {"capability": "verification", "source": "-", "outcome": "test + browser checks", "status": "pending", "next_action": "Run tests and walk guest purchase + both portals"}
+  ]
+}
