@@ -1,13 +1,17 @@
-// Browser mock of the FreshKart API. Persists to localStorage (in-memory fallback for SSR and tests)
-// and enforces the same rules the real backend will, so the UI behaves the same after the swap.
-import { demoStaffAccounts, seedAreas, seedOrders, seedProducts, seedRiders, categoryImage } from "@/lib/mock-data";
+// Explicit browser demo of the FreshKart API. It persists locally and enforces the same
+// business rules a backend should enforce. It is never represented as live shop data.
+import { demoStaffAccounts, seedAreas, seedCategories, seedOrders, seedProducts, seedRiders, seedSettings, categoryImage } from "@/lib/mock-data";
 import {
+  amountDue,
   cartSubtotal,
   deliveryCharge,
+  isActiveOrder,
   itemPrice,
   normalizeMobile,
+  paymentStatusFor,
   slugify,
   ORDER_STAGES,
+  type Category,
   type DeliveryArea,
   type Order,
   type OrderStatus,
@@ -15,13 +19,18 @@ import {
   type Rider,
   type ShopServices,
   type StaffSession,
+  type StockAdjustment,
+  type StoreSettings,
 } from "@/lib/shop-domain";
 
 export const STORAGE_KEYS = {
   products: "freshkart-products-v2",
+  categories: "freshkart-categories-v1",
   orders: "freshkart-orders-v2",
   areas: "freshkart-areas-v2",
   riders: "freshkart-riders-v2",
+  settings: "freshkart-settings-v1",
+  stockHistory: "freshkart-stock-history-v1",
   session: "freshkart-staff-session-v2",
   cart: "freshkart-cart-v2",
   myOrders: "freshkart-my-orders-v2",
@@ -51,7 +60,7 @@ export function readJson<T>(storage: KeyValueStorage, key: string, fallback: () 
     const raw = storage.getItem(key);
     if (raw) return JSON.parse(raw) as T;
   } catch {
-    // corrupted entry — fall through to seed
+    // A corrupted demo entry falls back to its seed.
   }
   const value = fallback();
   storage.setItem(key, JSON.stringify(value));
@@ -71,13 +80,16 @@ export interface MockOptions {
 
 export function createMockServices(options: MockOptions = {}): ShopServices {
   const storage = () => options.storage ?? browserStorage();
-  const latency = options.latencyMs ?? 450;
+  const latency = options.latencyMs ?? 350;
   const wait = (ms = latency) => (ms > 0 ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : Promise.resolve());
 
   const products = () => readJson<Product[]>(storage(), STORAGE_KEYS.products, seedProducts);
+  const categories = () => readJson<Category[]>(storage(), STORAGE_KEYS.categories, seedCategories).sort((a, b) => a.displayOrder - b.displayOrder);
   const orders = () => readJson<Order[]>(storage(), STORAGE_KEYS.orders, () => seedOrders());
   const areas = () => readJson<DeliveryArea[]>(storage(), STORAGE_KEYS.areas, seedAreas);
   const riders = () => readJson<Rider[]>(storage(), STORAGE_KEYS.riders, seedRiders);
+  const settings = () => readJson<StoreSettings>(storage(), STORAGE_KEYS.settings, seedSettings);
+  const stockHistory = () => readJson<StockAdjustment[]>(storage(), STORAGE_KEYS.stockHistory, () => []);
   const save = (key: string, value: unknown) => writeJson(storage(), key, value);
 
   function patchOne<T extends { id: string }>(key: string, rows: T[], id: string, patch: (row: T) => T, label: string): T {
@@ -90,6 +102,12 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
 
   function patchOrder(orderId: string, patch: (order: Order) => Order): Order {
     return patchOne(STORAGE_KEYS.orders, orders(), orderId, patch, "Order");
+  }
+
+  function riderOrder(orderId: string, riderId: string): Order {
+    const order = orders().find((row) => row.id === orderId);
+    if (!order || order.riderId !== riderId) throw new ServiceError("This order isn't assigned to you.");
+    return order;
   }
 
   function newOrderId(existing: Order[]): string {
@@ -108,22 +126,56 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
         const name = input.name.trim();
         if (!name) throw new ServiceError("Give the cut a name.");
         if (input.pricePerKg <= 0) throw new ServiceError("Price per kg must be more than zero.");
+        if (input.stockKg < 0) throw new ServiceError("Stock cannot be negative.");
         const rows = products();
         let id = slugify(name) || "cut";
         while (rows.some((row) => row.id === id)) id = `${id}-${rows.length}`;
-        const product: Product = { ...input, name, id, image: categoryImage(input.category), badge: "New", available: input.stockKg > 0, pieces: "Cut to order" };
+        const product: Product = { ...input, name, id, image: input.image.trim() || categoryImage(input.category) };
         save(STORAGE_KEYS.products, [...rows, product]);
+        if (input.stockKg > 0) {
+          save(STORAGE_KEYS.stockHistory, [{ id: `stock-${Date.now()}`, productId: id, changeKg: input.stockKg, resultingKg: input.stockKg, reason: "Opening stock", at: new Date().toISOString() }, ...stockHistory()]);
+        }
         return product;
       },
-      update: async (id, patch) => patchOne(STORAGE_KEYS.products, products(), id, (row) => ({ ...row, ...patch }), "Cut"),
+      update: async (id, patch) => {
+        if (patch.pricePerKg !== undefined && patch.pricePerKg <= 0) throw new ServiceError("Price per kg must be more than zero.");
+        return patchOne(STORAGE_KEYS.products, products(), id, (row) => ({ ...row, ...patch }), "Cut");
+      },
       remove: async (id) => {
         await wait(200);
-        save(STORAGE_KEYS.products, products().filter((row) => row.id !== id));
+        // Archive rather than delete so old order lines and reports retain their meaning.
+        patchOne(STORAGE_KEYS.products, products(), id, (row) => ({ ...row, available: false }), "Cut");
       },
     },
+    categories: {
+      list: async () => categories(),
+      add: async (input) => {
+        await wait(200);
+        const name = input.name.trim();
+        if (!name) throw new ServiceError("Give the category a name.");
+        const rows = categories();
+        if (rows.some((row) => row.name.toLowerCase() === name.toLowerCase())) throw new ServiceError("That category already exists.");
+        let id = slugify(name);
+        while (rows.some((row) => row.id === id)) id = `${id}-${rows.length}`;
+        const category: Category = { ...input, name, id, displayOrder: rows.length + 1, image: input.image.trim() || categoryImage(name) };
+        save(STORAGE_KEYS.categories, [...rows, category]);
+        return category;
+      },
+      update: async (id, patch) => patchOne(STORAGE_KEYS.categories, categories(), id, (row) => ({ ...row, ...patch }), "Category"),
+    },
     inventory: {
-      adjustStock: async (id, changeKg) =>
-        patchOne(STORAGE_KEYS.products, products(), id, (row) => ({ ...row, stockKg: Math.max(0, Math.round((row.stockKg + changeKg) * 10) / 10) }), "Cut"),
+      adjustStock: async (id, changeKg, reason = "Manual adjustment") => {
+        if (!Number.isFinite(changeKg) || changeKg === 0) throw new ServiceError("Enter a stock adjustment other than zero.");
+        const updated = patchOne(STORAGE_KEYS.products, products(), id, (row) => {
+          const stockKg = Math.round((row.stockKg + changeKg) * 10) / 10;
+          if (stockKg < 0) throw new ServiceError(`Only ${row.stockKg} kg is available to remove.`);
+          return { ...row, stockKg };
+        }, "Cut");
+        const event: StockAdjustment = { id: `stock-${Date.now()}-${Math.floor(Math.random() * 1000)}`, productId: id, changeKg, resultingKg: updated.stockKg, reason: reason.trim() || "Manual adjustment", at: new Date().toISOString() };
+        save(STORAGE_KEYS.stockHistory, [event, ...stockHistory()].slice(0, 100));
+        return updated;
+      },
+      history: async () => stockHistory(),
     },
     orders: {
       list: async () => [...orders()].sort((a, b) => b.placedAt.localeCompare(a.placedAt)),
@@ -134,15 +186,17 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
         return orders().find((order) => order.id.toLowerCase() === id && normalizeMobile(order.mobile) === phone) ?? null;
       },
       place: async (input) => {
-        await wait(800);
+        await wait(700);
         if (input.items.length === 0) throw new ServiceError("Your basket is empty.");
         const catalog = products();
         const area = areas().find((row) => row.name === input.address.area);
         if (!area) throw new ServiceError("Choose a delivery area.");
         if (!area.active) throw new ServiceError(`We're not delivering to ${area.name} right now.`);
+        if (input.address.pincode !== area.pincode) throw new ServiceError(`${area.name} uses pincode ${area.pincode}. Please check the address.`);
         const lines = input.items.map((item) => {
           const product = catalog.find((row) => row.id === item.productId);
           if (!product || !product.available) throw new ServiceError(`${product?.name ?? "An item"} is no longer available.`);
+          if (!Number.isInteger(item.grams) || item.grams < 250 || item.grams % 250 !== 0 || item.quantity < 1) throw new ServiceError("Choose a valid weight and quantity.");
           return { product, item };
         });
         for (const { product } of lines) {
@@ -151,7 +205,7 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
         }
         const subtotal = cartSubtotal(input.items, catalog);
         if (subtotal < area.minOrder) throw new ServiceError(`The minimum order for ${area.name} is ₹${area.minOrder}.`);
-        const deliveryFee = deliveryCharge(subtotal, area.deliveryFee);
+        const deliveryFee = deliveryCharge(subtotal, area.deliveryFee, settings().freeDeliveryThreshold);
         const existing = orders();
         const now = new Date().toISOString();
         const order: Order = {
@@ -165,6 +219,7 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
           deliveryFee,
           total: subtotal + deliveryFee,
           paymentMethod: input.paymentMethod,
+          paymentStatus: "Pending",
           status: "Order Placed",
           placedAt: now,
           estimatedMinutes: area.etaMinutes,
@@ -181,39 +236,88 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
         return order;
       },
       updateStatus: async (orderId, status: OrderStatus) => {
-        await wait(250);
+        await wait(200);
         return patchOrder(orderId, (order) => {
-          if (order.status === "Delivered" || order.status === "Cancelled") throw new ServiceError(`Order is already ${order.status.toLowerCase()}.`);
-          if (status !== "Cancelled" && ORDER_STAGES.indexOf(status) <= ORDER_STAGES.indexOf(order.status)) throw new ServiceError("Orders can only move forward.");
+          if (!isActiveOrder(order)) throw new ServiceError(`Order is already ${order.status.toLowerCase()}.`);
+          const currentIndex = order.status === "Cancelled" ? -1 : ORDER_STAGES.indexOf(order.status);
+          if (status !== "Cancelled" && ORDER_STAGES.indexOf(status) <= currentIndex) throw new ServiceError("Orders can only move forward.");
           if (status === "Out for Delivery" && !order.riderId) throw new ServiceError("Assign a rider before sending it out.");
           return { ...order, status, history: [...order.history, { status, at: new Date().toISOString() }] };
         });
       },
       assignRider: async (orderId, riderId) => {
-        await wait(250);
-        if (riderId && !riders().some((rider) => rider.id === riderId)) throw new ServiceError("Rider not found.");
+        await wait(200);
+        if (riderId && !riders().some((rider) => rider.id === riderId && rider.onDuty)) throw new ServiceError("Choose an active delivery partner.");
         return patchOrder(orderId, (order) => {
-          if (order.status === "Out for Delivery" || order.status === "Delivered" || order.status === "Cancelled") throw new ServiceError("This order can't be reassigned now.");
-          return { ...order, riderId: riderId ?? undefined, riderAccepted: false };
+          if (order.status === "Out for Delivery" || !isActiveOrder(order)) throw new ServiceError("This order can't be reassigned now.");
+          return { ...order, riderId: riderId ?? undefined, riderAccepted: false, pickedUp: false };
         });
       },
       acceptAssignment: async (orderId, riderId) => {
-        await wait(250);
+        await wait(200);
         return patchOrder(orderId, (order) => {
-          if (order.riderId !== riderId) throw new ServiceError("This order isn't assigned to you.");
+          riderOrder(orderId, riderId);
+          if (!isActiveOrder(order)) throw new ServiceError("This delivery is no longer active.");
           return { ...order, riderAccepted: true };
+        });
+      },
+      confirmPickup: async (orderId, riderId) => {
+        await wait(200);
+        return patchOrder(orderId, (order) => {
+          riderOrder(orderId, riderId);
+          if (order.status !== "Ready for Pickup") throw new ServiceError("The shop hasn't marked this order ready yet.");
+          if (!order.riderAccepted) throw new ServiceError("Accept the assignment first.");
+          return { ...order, pickedUp: true };
+        });
+      },
+      markOutForDelivery: async (orderId, riderId) => {
+        await wait(200);
+        return patchOrder(orderId, (order) => {
+          riderOrder(orderId, riderId);
+          if (order.status !== "Ready for Pickup" || !order.pickedUp) throw new ServiceError("Confirm pickup before starting the delivery.");
+          const now = new Date().toISOString();
+          return { ...order, status: "Out for Delivery", history: [...order.history, { status: "Out for Delivery", at: now }] };
+        });
+      },
+      completeDelivery: async (orderId, riderId, collection) => {
+        await wait(250);
+        if (collection.amount <= 0) throw new ServiceError("Enter the amount collected, or report a failed delivery.");
+        return patchOrder(orderId, (order) => {
+          riderOrder(orderId, riderId);
+          if (order.status !== "Out for Delivery") throw new ServiceError("Start the delivery before collecting payment.");
+          if (collection.amount > order.total) throw new ServiceError(`Collection cannot be more than the ₹${order.total} order total.`);
+          const now = new Date().toISOString();
+          return {
+            ...order,
+            status: "Delivered",
+            collectionMethod: collection.method,
+            amountCollected: collection.amount,
+            paymentStatus: paymentStatusFor(order, collection.amount),
+            history: [...order.history, { status: "Delivered", at: now }],
+          };
+        });
+      },
+      failDelivery: async (orderId, riderId, reason) => {
+        await wait(200);
+        if (reason.trim().length < 3) throw new ServiceError("Choose or enter a reason for the failed delivery.");
+        return patchOrder(orderId, (order) => {
+          riderOrder(orderId, riderId);
+          if (!isActiveOrder(order)) throw new ServiceError("This delivery is already closed.");
+          const now = new Date().toISOString();
+          return { ...order, status: "Cancelled", failureReason: reason.trim(), history: [...order.history, { status: "Cancelled", at: now }] };
         });
       },
     },
     areas: {
       list: async () => areas(),
       add: async (input) => {
-        await wait(250);
+        await wait(200);
         const name = input.name.trim();
         if (!name) throw new ServiceError("Give the area a name.");
         if (!/^\d{6}$/.test(input.pincode)) throw new ServiceError("Pincode must be 6 digits.");
+        if (input.deliveryFee < 0 || input.minOrder < 0 || input.etaMinutes < 5) throw new ServiceError("Check the fee, minimum order and estimate.");
         const rows = areas();
-        if (rows.some((row) => row.name.toLowerCase() === name.toLowerCase())) throw new ServiceError(`${name} is already on the list.`);
+        if (rows.some((row) => row.name.toLowerCase() === name.toLowerCase() || row.pincode === input.pincode)) throw new ServiceError("That area or pincode is already on the list.");
         const area: DeliveryArea = { ...input, name, id: slugify(name), active: true };
         save(STORAGE_KEYS.areas, [...rows, area]);
         return area;
@@ -222,12 +326,33 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
     },
     riders: {
       list: async () => riders(),
-      update: async (id, patch) => patchOne(STORAGE_KEYS.riders, riders(), id, (row) => ({ ...row, ...patch }), "Rider"),
+      add: async (input) => {
+        await wait(200);
+        const name = input.name.trim();
+        const phone = normalizeMobile(input.phone);
+        if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone)) throw new ServiceError("Enter a name and a valid 10-digit mobile number.");
+        const rows = riders();
+        if (rows.some((row) => normalizeMobile(row.phone) === phone)) throw new ServiceError("A rider with that mobile number already exists.");
+        const rider: Rider = { ...input, name, phone, id: `rider-${slugify(name)}-${rows.length + 1}` };
+        save(STORAGE_KEYS.riders, [...rows, rider]);
+        return rider;
+      },
+      update: async (id, patch) => patchOne(STORAGE_KEYS.riders, riders(), id, (row) => ({ ...row, ...patch, phone: patch.phone ? normalizeMobile(patch.phone) : row.phone }), "Rider"),
+    },
+    settings: {
+      get: async () => settings(),
+      update: async (patch) => {
+        await wait(200);
+        if ((patch.freeDeliveryThreshold ?? 1) < 0 || (patch.defaultDeliveryFee ?? 1) < 0 || (patch.defaultMinOrder ?? 1) < 0) throw new ServiceError("Delivery values cannot be negative.");
+        const updated = { ...settings(), ...patch };
+        save(STORAGE_KEYS.settings, updated);
+        return updated;
+      },
     },
     authentication: {
       currentSession: async () => readJson<StaffSession | null>(storage(), STORAGE_KEYS.session, () => null),
       signIn: async (role, email, password) => {
-        await wait(600);
+        await wait(450);
         const account = demoStaffAccounts.find((row) => row.email === email.trim().toLowerCase() && row.password === password);
         if (!account) throw new ServiceError("That email and password don't match. Check them and try again.");
         if (account.role !== role) throw new ServiceError(role === "admin" ? "This is a delivery partner account. Use the delivery sign-in instead." : "This is a shop admin account. Use the admin sign-in instead.");
@@ -241,4 +366,3 @@ export function createMockServices(options: MockOptions = {}): ShopServices {
     },
   };
 }
-

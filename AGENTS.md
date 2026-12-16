@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## FreshKart architecture
+
+- Pages use TanStack Start file routes; reusable customer, admin and staff presentation lives in `src/components/` so route modules stay thin.
+- All shopping and staff data goes through `shopServices` in `src/lib/shop.ts`; domain types and pricing rules stay in `src/lib/shop-domain.ts`.
+- `src/lib/services/mock.ts` is an explicit localStorage demo adapter. `rest.ts` is provisional until the Flask API contract is supplied; never add Cloud or a substitute backend.
+- Admin pages sit under the client-only `_admin` demo gate. These credentials and gates are demonstrations, never production authorization.
+- Keep filters and sorting in typed URL search state, and preserve the forest-green/lime tokens in `src/styles.css`.
+- `roadmap.md` is the current handoff list. Incomplete routes must say so plainly rather than presenting non-working controls.

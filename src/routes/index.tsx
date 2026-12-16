@@ -3,7 +3,7 @@ import { ArrowRight, Bike, Check, ClipboardList, MapPin, PackageCheck, ShieldChe
 
 import { Button } from "@/components/ui/button";
 import { useFreshKartStore } from "@/components/freshkart-store";
-import { CategoriesStrip, FAQSection, FreshnessStrip, ProductGrid, SectionHeading, SiteLayout, TrustLine } from "@/components/freshkart-ui";
+import { CategoriesStrip, FAQSection, FreshnessStrip, HomeSearch, ProductGrid, SectionHeading, SiteLayout, TrustLine } from "@/components/freshkart-ui";
 import { formatRupees, photos } from "@/lib/shop";
 
 const title = "FreshKart | Fresh Chicken Delivered in 30 Minutes, Chennai";
@@ -42,7 +42,8 @@ function Home() {
               Delivered Fast.
             </h1>
             <p className="mt-4 max-w-md text-base leading-7 text-muted-foreground sm:text-lg">Freshly prepared, hygienically packed and delivered to your doorstep.</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <HomeSearch />
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="h-12 px-7 text-base font-bold">
                 <Link to="/products">Order Now <ArrowRight className="size-4" /></Link>
               </Button>

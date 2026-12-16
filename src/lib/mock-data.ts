@@ -10,7 +10,7 @@ import legsPhoto from "@/assets/chicken-legs.webp.asset.json";
 import keemaPhoto from "@/assets/chicken-keema.webp.asset.json";
 import skinlessPhoto from "@/assets/skinless-curry.webp.asset.json";
 
-import type { DeliveryArea, Order, OrderStatus, Product, ProductCategory, Rider, StaffRole } from "@/lib/shop-domain";
+import type { Category, DeliveryArea, Order, OrderStatus, Product, ProductCategory, Rider, StaffRole, StoreSettings } from "@/lib/shop-domain";
 
 export const photos = {
   hero: heroPhoto.url,
@@ -36,6 +36,32 @@ export const categoryCards: Array<{ name: ProductCategory; note: string; image: 
 
 export function categoryImage(category: ProductCategory): string {
   return categoryCards.find((card) => card.name === category)?.image ?? photos.cuts;
+}
+
+export function seedCategories(): Category[] {
+  return categoryCards.map((category, index) => ({
+    id: category.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+    name: category.name,
+    note: category.note,
+    image: category.image,
+    displayOrder: index + 1,
+    active: true,
+  }));
+}
+
+export function seedSettings(): StoreSettings {
+  return {
+    storeName: "FreshKart Alwarpet",
+    phone: "+91 44 4567 8900",
+    address: "12, TTK Road, Alwarpet, Chennai 600018",
+    openTime: "07:00",
+    closeTime: "22:00",
+    defaultDeliveryFee: 39,
+    defaultMinOrder: 199,
+    freeDeliveryThreshold: 499,
+    cancellationPolicy: "Orders can be cancelled before preparation begins by calling the shop.",
+    freshnessPolicy: "Chicken is sourced daily, cut after ordering and delivered chilled — never frozen.",
+  };
 }
 
 export function seedProducts(): Product[] {
@@ -120,6 +146,10 @@ export function seedOrders(now = new Date()): Order[] {
       history: history(placed, upTo(status)),
       riderId: rider?.id,
       riderAccepted: rider?.accepted,
+      pickedUp: status === "Out for Delivery" || status === "Delivered" ? true : undefined,
+      collectionMethod: status === "Delivered" ? (seq % 2 === 0 ? "UPI" : "Cash") : undefined,
+      amountCollected: status === "Delivered" ? subtotal + deliveryFee : undefined,
+      paymentStatus: status === "Delivered" ? "Collected" : "Pending",
     };
   };
 
@@ -132,6 +162,10 @@ export function seedOrders(now = new Date()): Order[] {
     make(10523, 95, "Delivered", { name: "Meera Iyer", mobile: "9876500066", house: "18A", street: "Burkit Road", area: "T. Nagar", pincode: "600017", landmark: "Near Natesan Park" }, [{ productId: "biryani-cut", name: "Biryani Cut", grams: 1000, quantity: 2, price: 598 }], 39, { id: "rider-ravi", accepted: true }),
     make(10522, 140, "Delivered", { name: "Kabir Rao", mobile: "9876500077", house: "8", street: "Gandhi Nagar 1st Main Road", area: "Adyar", pincode: "600020", landmark: "Near the bakery" }, [{ productId: "breast-fillet", name: "Chicken Breast Fillet", grams: 500, quantity: 1, price: 250 }], 49, { id: "rider-meena", accepted: true }),
     make(10521, 180, "Cancelled", { name: "Suresh Babu", mobile: "9876500088", house: "3", street: "Sterling Road", area: "Nungambakkam", pincode: "600034", landmark: "Near Loyola College" }, [{ productId: "lollipop", name: "Chicken Lollipop", grams: 500, quantity: 1, price: 195 }], 39),
+    make(10520, 1500, "Delivered", { name: "Nandini Rao", mobile: "9876500099", house: "21", street: "CP Ramaswamy Road", area: "Alwarpet", pincode: "600018", landmark: "Near Durgabai Deshmukh Hospital" }, [{ productId: "classic-curry", name: "Classic Curry Cut", grams: 1000, quantity: 2, price: 578 }], 29, { id: "rider-ravi", accepted: true }),
+    make(10519, 2920, "Delivered", { name: "Vikram Shah", mobile: "9876500100", house: "9", street: "Besant Avenue", area: "Adyar", pincode: "600020", landmark: "Near the park" }, [{ productId: "boneless-cubes", name: "Boneless Chicken Cubes", grams: 1000, quantity: 1, price: 449 }, { productId: "wings", name: "Fresh Chicken Wings", grams: 500, quantity: 1, price: 170 }], 49, { id: "rider-meena", accepted: true }),
+    make(10518, 4380, "Delivered", { name: "Aisha Malik", mobile: "9876500111", house: "5C", street: "North Boag Road", area: "T. Nagar", pincode: "600017", landmark: "Near the temple" }, [{ productId: "breast-fillet", name: "Chicken Breast Fillet", grams: 1000, quantity: 2, price: 998 }], 39, { id: "rider-ravi", accepted: true }),
+    make(10517, 5800, "Delivered", { name: "Rohan Das", mobile: "9876500122", house: "17", street: "10th Avenue", area: "Anna Nagar", pincode: "600040", landmark: "Near the metro" }, [{ productId: "chicken-keema", name: "Chicken Keema", grams: 1000, quantity: 1, price: 429 }, { productId: "whole-legs", name: "Whole Chicken Legs", grams: 500, quantity: 1, price: 175 }], 39, { id: "rider-meena", accepted: true }),
   ];
 }
 

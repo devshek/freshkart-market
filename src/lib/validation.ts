@@ -16,6 +16,7 @@ export const checkoutSchema = z.object({
   landmark: z.string().trim().max(80),
   pincode: z.string().trim().regex(/^6\d{5}$/, "Enter a 6-digit Chennai pincode"),
   instructions: z.string().trim().max(200, "Keep instructions under 200 characters"),
+  paymentMethod: z.enum(["Cash on Delivery", "UPI on Delivery"]),
 });
 export type CheckoutValues = z.input<typeof checkoutSchema>;
 

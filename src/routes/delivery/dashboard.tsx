@@ -1,0 +1,4 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { staffMeta } from "@/lib/page-meta";
+export const Route = createFileRoute("/delivery/dashboard")({ head: () => ({ meta: staffMeta("Delivery Dashboard | FreshKart", "FreshKart delivery portal saved build.") }), component: () => <main className="mx-auto max-w-xl px-4 py-20 text-center"><p className="text-xs font-extrabold uppercase text-primary">Incomplete saved build</p><h1 className="mt-2 text-3xl font-extrabold">Delivery dashboard</h1><p className="mt-3 text-sm leading-6 text-muted-foreground">The delivery workspace was not completed before available credits ran out. No assigned-order or collection controls are represented as working yet.</p><Button asChild className="mt-6"><Link to="/">Return to storefront</Link></Button></main> });

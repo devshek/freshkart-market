@@ -1,8 +1,12 @@
-// REST adapter for the future Flask + MongoDB Atlas backend. Selected automatically when
-// VITE_API_BASE_URL is set. Endpoint paths are the agreed contract; adjust here only.
+// REST adapter for a Flask API selected with VITE_API_BASE_URL. No API contract was included
+// in the supplied archive, so these original paths remain provisional and demo-only features
+// fail explicitly instead of pretending unsupported endpoints exist. Verify every path first.
 import type { ShopServices, StaffSession } from "@/lib/shop-domain";
 
 const SESSION_TOKEN_KEY = "freshkart-api-token";
+const unsupported = (feature: string): never => {
+  throw new Error(`${feature} is available in the browser demo only until its Flask API contract is supplied.`);
+};
 
 export function createRestServices(baseUrl: string): ShopServices {
   const token = () => (typeof window === "undefined" ? null : window.localStorage.getItem(SESSION_TOKEN_KEY));
@@ -28,8 +32,14 @@ export function createRestServices(baseUrl: string): ShopServices {
       update: (id, patch) => request(`/products/${id}`, send("PATCH", patch)),
       remove: (id) => request(`/products/${id}`, send("DELETE")),
     },
+    categories: {
+      list: () => request("/categories"),
+      add: () => unsupported("Category creation"),
+      update: () => unsupported("Category editing"),
+    },
     inventory: {
       adjustStock: (id, changeKg) => request(`/inventory/${id}/adjust`, send("POST", { changeKg })),
+      history: () => unsupported("Stock history"),
     },
     orders: {
       list: () => request("/orders"),
@@ -38,6 +48,10 @@ export function createRestServices(baseUrl: string): ShopServices {
       updateStatus: (orderId, status) => request(`/orders/${orderId}/status`, send("PATCH", { status })),
       assignRider: (orderId, riderId) => request(`/orders/${orderId}/rider`, send("PATCH", { riderId })),
       acceptAssignment: (orderId) => request(`/orders/${orderId}/accept`, send("POST")),
+      confirmPickup: () => unsupported("Pickup confirmation"),
+      markOutForDelivery: () => unsupported("Delivery status"),
+      completeDelivery: () => unsupported("COD collection"),
+      failDelivery: () => unsupported("Failed delivery reporting"),
     },
     areas: {
       list: () => request("/areas"),
@@ -46,7 +60,12 @@ export function createRestServices(baseUrl: string): ShopServices {
     },
     riders: {
       list: () => request("/riders"),
+      add: () => unsupported("Delivery partner creation"),
       update: (id, patch) => request(`/riders/${id}`, send("PATCH", patch)),
+    },
+    settings: {
+      get: () => unsupported("Store settings"),
+      update: () => unsupported("Store settings"),
     },
     authentication: {
       currentSession: () => (token() ? request<StaffSession>("/auth/me") : Promise.resolve(null)),

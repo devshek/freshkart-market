@@ -107,6 +107,8 @@ export function OrderItemsList({ order }: { order: Order }) {
         <div className="flex justify-between"><dt className="text-muted-foreground">Delivery</dt><dd>{order.deliveryFee === 0 ? "Free" : formatRupees(order.deliveryFee)}</dd></div>
         <div className="flex justify-between text-base font-extrabold"><dt>Total</dt><dd>{formatRupees(order.total)}</dd></div>
         <div className="flex justify-between text-xs"><dt className="text-muted-foreground">Payment</dt><dd className="font-semibold">{order.paymentMethod}</dd></div>
+        {order.paymentStatus && <div className="flex justify-between text-xs"><dt className="text-muted-foreground">Collection</dt><dd className="font-semibold">{order.paymentStatus}{order.collectionMethod ? ` · ${order.collectionMethod}` : ""}</dd></div>}
+        {order.paymentStatus === "Partially paid" && <div className="flex justify-between text-xs"><dt className="text-muted-foreground">Balance due</dt><dd className="font-semibold text-destructive">{formatRupees(order.total - (order.amountCollected ?? 0))}</dd></div>}
       </dl>
     </div>
   );

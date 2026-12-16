@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock3, Leaf, MapPin, Minus, Plus, Search, ShoppingBag, Sparkles, Star, Truck, X } from "lucide-react";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -22,6 +22,20 @@ import {
   type ProductCategory,
 } from "@/lib/shop";
 import { cn } from "@/lib/utils";
+
+export function HomeSearch() {
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  return (
+    <form role="search" className="mt-6 flex max-w-md gap-2" onSubmit={(event) => { event.preventDefault(); void navigate({ to: "/products", search: { q: query.trim() || undefined } }); }}>
+      <div className="relative min-w-0 flex-1">
+        <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground" />
+        <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search fresh chicken" placeholder="What are you cooking?" className="h-11 bg-card pl-9" />
+      </div>
+      <Button type="submit" className="h-11 px-5 font-bold">Search</Button>
+    </form>
+  );
+}
 
 export const SHOP_PHONE = "+91 44 4567 8900";
 export const SHOP_PHONE_LINK = "tel:+914445678900";
@@ -68,7 +82,7 @@ export function LocationPicker() {
   );
 }
 
-function NavLink({ to, children }: { to: "/products" | "/track-order"; children: ReactNode }) {
+function NavLink({ to, children }: { to: "/products" | "/track-order" | "/my-orders"; children: ReactNode }) {
   const active = useLocation().pathname === to;
   return (
     <Link to={to} className={cn("text-sm font-semibold transition-colors hover:text-primary", active ? "text-primary" : "text-muted-foreground")}>
@@ -97,6 +111,7 @@ export function SiteHeader() {
             <NavLink to="/products">Shop</NavLink>
             <Link to="/" hash="how-it-works" className="text-sm font-semibold text-muted-foreground transition-colors hover:text-primary">How it works</Link>
             <NavLink to="/track-order">Track order</NavLink>
+            <NavLink to="/my-orders">My orders</NavLink>
           </nav>
           <Link
             to="/cart"
@@ -112,10 +127,11 @@ export function SiteHeader() {
             )}
           </Link>
         </div>
-        <nav aria-label="Mobile navigation" className="grid grid-cols-3 border-t border-border text-center md:hidden">
+        <nav aria-label="Mobile navigation" className="grid grid-cols-4 border-t border-border text-center md:hidden">
           {[
-            { to: "/products" as const, label: "Shop chicken" },
-            { to: "/track-order" as const, label: "Track order" },
+            { to: "/products" as const, label: "Shop" },
+            { to: "/track-order" as const, label: "Track" },
+            { to: "/my-orders" as const, label: "Orders" },
             { to: "/cart" as const, label: hydrated && count > 0 ? `Cart · ${count}` : "Cart" },
           ].map((item) => (
             <Link key={item.to} to={item.to} className={cn("py-2.5 text-xs font-bold", pathname === item.to ? "text-primary" : "text-muted-foreground")}>
@@ -145,6 +161,7 @@ export function SiteFooter() {
             <div className="space-y-3 text-sm text-muted-foreground">
               <Link className="block hover:text-primary" to="/products">Shop all cuts</Link>
               <Link className="block hover:text-primary" to="/track-order">Track your order</Link>
+              <Link className="block hover:text-primary" to="/my-orders">My orders</Link>
               <Link className="block hover:text-primary" to="/" hash="delivery-areas">Where we deliver</Link>
               <Link className="block hover:text-primary" to="/" hash="faq">FAQ</Link>
             </div>
@@ -216,10 +233,10 @@ function StockNote({ product }: { product: Product }) {
   return <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-[10px] font-semibold"><span className="size-1.5 rounded-full bg-success" /> Fresh today</span>;
 }
 
-function WeightPicker({ product, grams, onChange, size = "sm" }: { product: Product; grams: number; onChange: (grams: number) => void; size?: "sm" | "lg" }) {
+export function WeightPicker({ product, grams, onChange, size = "sm", options = WEIGHT_OPTIONS }: { product: Product; grams: number; onChange: (grams: number) => void; size?: "sm" | "lg"; options?: readonly number[] }) {
   return (
     <div className="flex items-center gap-1.5" role="group" aria-label={`Weight for ${product.name}`}>
-      {WEIGHT_OPTIONS.map((choice) => (
+      {options.map((choice) => (
         <button
           key={choice}
           type="button"
@@ -238,7 +255,7 @@ function WeightPicker({ product, grams, onChange, size = "sm" }: { product: Prod
   );
 }
 
-function AddControl({ product, grams, size = "sm" }: { product: Product; grams: number; size?: "sm" | "lg" }) {
+export function AddControl({ product, grams, size = "sm" }: { product: Product; grams: number; size?: "sm" | "lg" }) {
   const { cart, addItem, hydrated } = useFreshKartStore();
   const quantity = cart.find((item) => item.productId === product.id && item.grams === grams)?.quantity ?? 0;
   const level = stockLevel(product);
@@ -267,14 +284,17 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const out = stockLevel(product) === "out";
   return (
     <article className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border/80 bg-card transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift">
-      <button type="button" onClick={() => setOpen(true)} aria-label={`View details for ${product.name}`} className="relative block aspect-[1.12/1] overflow-hidden bg-page text-left">
+      <Link to="/product/$id" params={{ id: product.id }} aria-label={`View details for ${product.name}`} className="relative block aspect-[1.12/1] overflow-hidden bg-page text-left">
         <img src={product.image} alt={product.name} loading={index > 3 ? "lazy" : "eager"} className={cn("size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]", out && "opacity-60 grayscale-[40%]")} />
         <Badge variant="secondary" className="absolute left-3 top-3 border-0 bg-card/95 text-[10px] font-bold sm:text-xs">{product.badge}</Badge>
         <StockNote product={product} />
-      </button>
+      </Link>
       <div className="flex flex-1 flex-col px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-3.5">
-        <p className="text-[10px] font-bold uppercase text-primary">{product.category}</p>
-        <button type="button" onClick={() => setOpen(true)} className="mt-1 min-h-10 text-left text-sm font-bold leading-5 hover:text-primary">{product.name}</button>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[10px] font-bold uppercase text-primary">{product.category}</p>
+          <button type="button" onClick={() => setOpen(true)} className="text-[10px] font-bold text-muted-foreground underline underline-offset-2 hover:text-primary">Quick view</button>
+        </div>
+        <Link to="/product/$id" params={{ id: product.id }} className="mt-1 min-h-10 text-left text-sm font-bold leading-5 hover:text-primary">{product.name}</Link>
         <p className="mt-1.5 line-clamp-2 min-h-9 text-xs leading-[18px] text-muted-foreground">{product.description}</p>
         <div className="mt-3 flex items-baseline gap-1.5">
           <span className="text-lg font-extrabold">{formatRupees(product.pricePerKg)}</span>
@@ -316,7 +336,8 @@ function ProductDetailDialog({ product, open, onOpenChange, grams, onGramsChange
                 <li key={point} className="flex items-center gap-2"><Check className="size-3.5 text-success" /> {point}</li>
               ))}
             </ul>
-            <div className="mt-auto pt-6">
+            <Button asChild variant="link" className="mt-4 h-auto justify-start px-0 text-xs"><Link to="/product/$id" params={{ id: product.id }}>See full product details <ArrowRight className="size-3.5" /></Link></Button>
+            <div className="mt-auto pt-3">
               <p className="mb-2 text-xs font-bold">Choose a weight</p>
               <WeightPicker product={product} grams={grams} onChange={onGramsChange} size="lg" />
               <div className="mt-4 flex items-center justify-between gap-3">
@@ -360,9 +381,9 @@ export function SectionHeading({ eyebrow, title, detail, action }: { eyebrow: st
   );
 }
 
-export function FreeDeliveryMeter({ subtotal }: { subtotal: number }) {
-  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-  const progress = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
+export function FreeDeliveryMeter({ subtotal, threshold = FREE_DELIVERY_THRESHOLD }: { subtotal: number; threshold?: number }) {
+  const remaining = Math.max(0, threshold - subtotal);
+  const progress = Math.min(100, (subtotal / threshold) * 100);
   return (
     <div className="rounded-lg border border-border bg-brand-soft p-4">
       <p className="flex items-center gap-2 text-sm font-bold">
@@ -372,7 +393,7 @@ export function FreeDeliveryMeter({ subtotal }: { subtotal: number }) {
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-background" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free delivery">
         <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Free delivery on orders of {formatRupees(FREE_DELIVERY_THRESHOLD)} or more.</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">Free delivery on orders of {formatRupees(threshold)} or more.</p>
     </div>
   );
 }
@@ -406,13 +427,16 @@ export function ProductGrid({ products, loading = false, onReset }: { products: 
 }
 
 export function CategoriesStrip() {
+  const { categories } = useFreshKartStore();
+  const visible = categories.filter((category) => category.active).sort((a, b) => a.displayOrder - b.displayOrder);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-      {categoryCards.map((category, index) => (
+      {visible.map((category, index) => (
         <Link
           key={category.name}
-          to="/products"
-          search={{ category: category.name }}
+          to="/category/$slug"
+          params={{ slug: category.id }}
+          search={{}}
           className="group flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left transition hover:border-primary/40 hover:shadow-card sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"
         >
           <div className="size-14 shrink-0 overflow-hidden rounded-md bg-page sm:aspect-square sm:size-auto sm:rounded-b-none">
@@ -453,7 +477,7 @@ const faqs = [
   { q: "How long does delivery take?", a: "Most orders reach your doorstep in about 30 minutes. Each area shows its own estimate at checkout." },
   { q: "Do I need an account to order?", a: "No. Just add your cuts, enter your name, mobile number and address, and place the order as a guest." },
   { q: "Is there a minimum order?", a: "Each area has a small minimum, usually ₹149–₹249. Delivery is free when your basket is ₹499 or more." },
-  { q: "How do I pay?", a: "Pay in cash when your delivery arrives. Online payment is on its way." },
+  { q: "How do I pay?", a: "Pay by cash or UPI when your delivery arrives. Your rider can collect either method at the door." },
   { q: "How do I track my order?", a: "Use the Track order page with your order ID and the mobile number you ordered with." },
 ];
 
@@ -488,10 +512,12 @@ export function TrustLine() {
 }
 
 export function CategoryPills({ value, onChange }: { value: "All" | ProductCategory; onChange: (value: "All" | ProductCategory) => void }) {
+  const { categories } = useFreshKartStore();
+  const visible = categories.filter((category) => category.active).sort((a, b) => a.displayOrder - b.displayOrder);
   return (
     <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by chicken cut">
       <Button size="sm" variant={value === "All" ? "default" : "outline"} onClick={() => onChange("All")} aria-pressed={value === "All"} className="shrink-0 rounded-full">All cuts</Button>
-      {categoryCards.map((category) => (
+      {visible.map((category) => (
         <Button key={category.name} size="sm" variant={value === category.name ? "default" : "outline"} onClick={() => onChange(category.name)} aria-pressed={value === category.name} className="shrink-0 rounded-full">
           {category.name}
         </Button>
@@ -525,7 +551,7 @@ export interface CartLine {
 
 /** Cart joined with the live catalog and the chosen delivery area. */
 export function useCartTotals() {
-  const { cart, products, areas, selectedArea } = useFreshKartStore();
+  const { cart, products, areas, selectedArea, settings } = useFreshKartStore();
   const lines: CartLine[] = [];
   for (const item of cart) {
     const product = products.find((row) => row.id === item.productId);
@@ -536,6 +562,6 @@ export function useCartTotals() {
   }
   const area = areas.find((row) => row.name === selectedArea) ?? null;
   const subtotal = lines.reduce((sum, line) => sum + line.price, 0);
-  const fee = subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : (area?.deliveryFee ?? 39);
+  const fee = subtotal === 0 || subtotal >= settings.freeDeliveryThreshold ? 0 : (area?.deliveryFee ?? settings.defaultDeliveryFee);
   return { lines, subtotal, fee, total: subtotal + fee, area, hasProblems: lines.some((line) => line.problem) };
 }

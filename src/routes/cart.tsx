@@ -27,7 +27,7 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { hydrated, addItem, removeItem, clearCart, cart } = useFreshKartStore();
+  const { hydrated, addItem, removeItem, clearCart, cart, settings } = useFreshKartStore();
   const { lines, subtotal, fee, total, area, hasProblems } = useCartTotals();
   const navigate = useNavigate();
   const belowMinimum = area ? subtotal < area.minOrder : false;
@@ -36,7 +36,7 @@ function CartPage() {
   return (
     <SiteLayout>
       <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8 lg:pt-12">
-        <PageIntro eyebrow="Your basket" title="Ready when you are." detail={hydrated && lines.length > 0 ? `${lines.length} ${lines.length === 1 ? "item" : "items"} · cut fresh once you place the order` : undefined}>
+        <PageIntro eyebrow="Your basket" title="Ready when you are." detail={hydrated && lines.length > 0 ? `${lines.length} ${lines.length === 1 ? "item" : "items"} · cut fresh once you place the order` : "Review your cuts and delivery before you check out."}>
           {hydrated && lines.length > 0 && (
             <Button variant="ghost" size="sm" onClick={clearCart} className="text-muted-foreground"><Trash2 className="size-4" /> Empty basket</Button>
           )}
@@ -54,7 +54,7 @@ function CartPage() {
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
             <div className="space-y-4">
-              <FreeDeliveryMeter subtotal={subtotal} />
+              <FreeDeliveryMeter subtotal={subtotal} threshold={settings.freeDeliveryThreshold} />
               <ul className="divide-y divide-border rounded-xl border border-border bg-card">
                 {lines.map((line) => {
                   const canAdd = line.product.stockKg - cartWeightKg(cart, line.product.id) >= line.grams / 1000;
@@ -101,7 +101,7 @@ function CartPage() {
               <Button className="mt-5 h-11 w-full text-sm font-bold" disabled={hasProblems || (belowMinimum && !areaPaused)} onClick={() => void navigate({ to: "/checkout" })}>
                 Proceed to checkout <ArrowRight className="size-4" />
               </Button>
-              <p className="mt-4 flex items-center justify-center gap-2 text-[11px] text-muted-foreground"><Check className="size-3.5 text-success" /> No sign-up needed · Cash on delivery</p>
+              <p className="mt-4 flex items-center justify-center gap-2 text-[11px] text-muted-foreground"><Check className="size-3.5 text-success" /> No sign-up needed · Cash or UPI on delivery</p>
             </aside>
           </div>
         )}

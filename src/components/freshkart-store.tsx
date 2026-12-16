@@ -7,21 +7,27 @@ import {
   shopServices,
   updateCartItem,
   type CartItem,
+  type Category,
   type DeliveryArea,
   type Order,
   type Product,
   type Rider,
   type ShopServices,
   type StaffSession,
+  type StockAdjustment,
+  type StoreSettings,
 } from "@/lib/shop";
-import { seedAreas, seedProducts } from "@/lib/mock-data";
+import { seedAreas, seedCategories, seedProducts, seedSettings } from "@/lib/mock-data";
 
 interface StoreContextValue {
   hydrated: boolean;
   products: Product[];
+  categories: Category[];
   areas: DeliveryArea[];
   riders: Rider[];
   orders: Order[];
+  stockHistory: StockAdjustment[];
+  settings: StoreSettings;
   session: StaffSession | null;
   cart: CartItem[];
   count: number;
@@ -40,12 +46,14 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function FreshKartStore({ children }: { children: ReactNode }) {
-  // Server render and first client render both start from the static catalog so markup matches;
-  // browser-only data (cart, orders, admin edits) loads after hydration.
+  // SSR and the first browser render use the same seed-shaped values; browser data loads after hydration.
   const [products, setProducts] = useState<Product[]>(seedProducts);
+  const [categories, setCategories] = useState<Category[]>(seedCategories);
   const [areas, setAreas] = useState<DeliveryArea[]>(seedAreas);
   const [riders, setRiders] = useState<Rider[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [stockHistory, setStockHistory] = useState<StockAdjustment[]>([]);
+  const [settings, setSettings] = useState<StoreSettings>(seedSettings);
   const [session, setSession] = useState<StaffSession | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedArea, setSelectedAreaState] = useState("Anna Nagar");
@@ -53,18 +61,24 @@ export function FreshKartStore({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   const refresh = useCallback(async () => {
-    const [nextProducts, nextAreas, nextRiders, nextOrders, nextSession] = await Promise.all([
+    const [nextProducts, nextCategories, nextAreas, nextRiders, nextOrders, nextSession, nextSettings, nextStockHistory] = await Promise.all([
       shopServices.products.list(),
+      shopServices.categories.list(),
       shopServices.areas.list(),
       shopServices.riders.list(),
       shopServices.orders.list(),
       shopServices.authentication.currentSession(),
+      shopServices.settings.get(),
+      shopServices.inventory.history(),
     ]);
     setProducts(nextProducts);
+    setCategories(nextCategories);
     setAreas(nextAreas);
     setRiders(nextRiders);
     setOrders(nextOrders);
     setSession(nextSession);
+    setSettings(nextSettings);
+    setStockHistory(nextStockHistory);
   }, []);
 
   useEffect(() => {
@@ -76,7 +90,7 @@ export function FreshKartStore({ children }: { children: ReactNode }) {
       .catch(() => toast.error("We couldn't load the latest shop data. Please refresh."))
       .finally(() => setHydrated(true));
 
-    // Keep tabs in sync: an admin update in one tab shows up on the tracking page in another.
+    // Demo tabs stay in sync, including admin updates shown on a customer's tracking page.
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEYS.cart) setCart(readJson<CartItem[]>(storage, STORAGE_KEYS.cart, () => []));
       else if (event.key?.startsWith("freshkart-")) void refresh();
@@ -107,7 +121,7 @@ export function FreshKartStore({ children }: { children: ReactNode }) {
   }, []);
   const rememberOrder = useCallback((orderId: string) => {
     setMyOrderIds((current) => {
-      const next = [orderId, ...current.filter((id) => id !== orderId)].slice(0, 5);
+      const next = [orderId, ...current.filter((id) => id !== orderId)].slice(0, 20);
       writeJson(browserStorage(), STORAGE_KEYS.myOrders, next);
       return next;
     });
@@ -131,10 +145,10 @@ export function FreshKartStore({ children }: { children: ReactNode }) {
 
   const value = useMemo<StoreContextValue>(
     () => ({
-      hydrated, products, areas, riders, orders, session, cart, count: cartCount(cart),
+      hydrated, products, categories, areas, riders, orders, stockHistory, settings, session, cart, count: cartCount(cart),
       addItem, removeItem, clearCart, selectedArea, setSelectedArea, myOrderIds, rememberOrder, refresh, run,
     }),
-    [hydrated, products, areas, riders, orders, session, cart, addItem, removeItem, clearCart, selectedArea, setSelectedArea, myOrderIds, rememberOrder, refresh, run],
+    [hydrated, products, categories, areas, riders, orders, stockHistory, settings, session, cart, addItem, removeItem, clearCart, selectedArea, setSelectedArea, myOrderIds, rememberOrder, refresh, run],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

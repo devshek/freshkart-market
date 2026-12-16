@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Banknote, CreditCard, Loader2, Lock, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Banknote, Loader2, Lock, QrCode, ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -16,7 +16,7 @@ import { checkoutSchema, type CheckoutValues } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
 const title = "Guest Checkout | FreshKart";
-const description = "Place your FreshKart order as a guest — just your name, mobile number and address. Pay cash on delivery.";
+const description = "Place your FreshKart order as a guest — just your name, mobile number and address. Pay cash or UPI on delivery.";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -43,7 +43,7 @@ function CheckoutPage() {
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
-    defaultValues: { customerName: "", mobile: "", alternateMobile: "", house: "", street: "", area: "", landmark: "", pincode: "", instructions: "" },
+    defaultValues: { customerName: "", mobile: "", alternateMobile: "", house: "", street: "", area: "", landmark: "", pincode: "", instructions: "", paymentMethod: "Cash on Delivery" },
   });
 
   // Start from the area picked in the header, if we still deliver there.
@@ -76,7 +76,7 @@ function CheckoutPage() {
         alternateMobile: values.alternateMobile,
         address: { house: values.house, street: values.street, area: values.area, city: "Chennai", landmark: values.landmark, pincode: values.pincode, instructions: values.instructions },
         items: cart,
-        paymentMethod: "Cash on Delivery",
+        paymentMethod: values.paymentMethod,
       }),
     );
     if (!order) {
@@ -85,7 +85,7 @@ function CheckoutPage() {
       return;
     }
     rememberOrder(order.id);
-    await navigate({ to: "/order-confirmation", search: { id: order.id } });
+    await navigate({ to: "/order-confirmation/$orderId", params: { orderId: order.id } });
     clearCart();
   }
 
@@ -177,22 +177,25 @@ function CheckoutPage() {
               <fieldset className="rounded-xl border border-border bg-card p-5 sm:p-6">
                 <legend className="sr-only">Payment</legend>
                 <h2 className="text-lg font-extrabold">3. Payment</h2>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-primary bg-brand-soft p-4">
-                    <input type="radio" name="payment" defaultChecked className="mt-1 accent-[var(--primary)]" />
-                    <span>
-                      <span className="flex items-center gap-2 text-sm font-bold"><Banknote className="size-4 text-primary" /> Cash on Delivery</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">Pay {formatRupees(total)} to the rider when your order arrives.</span>
-                    </span>
-                  </label>
-                  <div className="flex items-start gap-3 rounded-lg border border-dashed border-border p-4 opacity-70" aria-disabled>
-                    <input type="radio" name="payment" disabled className="mt-1" />
-                    <span>
-                      <span className="flex items-center gap-2 text-sm font-bold"><CreditCard className="size-4" /> UPI / Card <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase">Coming soon</span></span>
-                      <span className="mt-1 block text-xs text-muted-foreground">Online payment is on its way.</span>
-                    </span>
-                  </div>
-                </div>
+                <FormField control={form.control} name="paymentMethod" render={({ field }) => (
+                  <FormItem>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                      {([
+                        { value: "Cash on Delivery" as const, icon: Banknote, note: `Pay ${formatRupees(total)} in cash when your order arrives.` },
+                        { value: "UPI on Delivery" as const, icon: QrCode, note: "Scan the rider's verified UPI code at your door." },
+                      ]).map(({ value, icon: Icon, note }) => (
+                        <label key={value} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4", field.value === value ? "border-primary bg-brand-soft" : "border-border bg-card")}>
+                          <input type="radio" name={field.name} value={value} checked={field.value === value} onBlur={field.onBlur} onChange={() => field.onChange(value)} ref={field.ref} className="mt-1 accent-[var(--primary)]" />
+                          <span>
+                            <span className="flex items-center gap-2 text-sm font-bold"><Icon className="size-4 text-primary" /> {value}</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">{note}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )} />
               </fieldset>
             </div>
 

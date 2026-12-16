@@ -1,4 +1,4 @@
-// Domain types and pure business rules. No storage, no network — safe to share with any service implementation.
+// Domain types and pure business rules. No storage or network: every data adapter shares these.
 
 export const PRODUCT_CATEGORIES = [
   "Whole chicken",
@@ -9,9 +9,11 @@ export const PRODUCT_CATEGORIES = [
   "Chicken legs",
   "Special cuts",
 ] as const;
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+// Categories are managed in the admin demo, so product categories are not a closed union.
+export type ProductCategory = string;
 
 export const WEIGHT_OPTIONS = [250, 500, 1000] as const;
+export const PRODUCT_WEIGHT_OPTIONS = [250, 500, 750, 1000, 1250, 1500, 1750, 2000] as const;
 
 export const FREE_DELIVERY_THRESHOLD = 499;
 export const DEFAULT_DELIVERY_FEE = 39;
@@ -27,6 +29,15 @@ export const ORDER_STAGES = [
 ] as const;
 export type OrderStage = (typeof ORDER_STAGES)[number];
 export type OrderStatus = OrderStage | "Cancelled";
+
+export interface Category {
+  id: string;
+  name: ProductCategory;
+  note: string;
+  image: string;
+  displayOrder: number;
+  active: boolean;
+}
 
 export interface Product {
   id: string;
@@ -89,7 +100,9 @@ export interface StatusEvent {
   at: string;
 }
 
-export type PaymentMethod = "Cash on Delivery";
+export type PaymentMethod = "Cash on Delivery" | "UPI on Delivery";
+export type CollectionMethod = "Cash" | "UPI";
+export type PaymentStatus = "Pending" | "Collected" | "Partially paid";
 
 export interface Order {
   id: string;
@@ -108,6 +121,11 @@ export interface Order {
   history: StatusEvent[];
   riderId?: string | undefined;
   riderAccepted?: boolean | undefined;
+  pickedUp?: boolean | undefined;
+  collectionMethod?: CollectionMethod | undefined;
+  amountCollected?: number | undefined;
+  paymentStatus?: PaymentStatus | undefined;
+  failureReason?: string | undefined;
 }
 
 export interface GuestOrderInput {
@@ -119,6 +137,33 @@ export interface GuestOrderInput {
   paymentMethod: PaymentMethod;
 }
 
+export interface CollectionInput {
+  method: CollectionMethod;
+  amount: number;
+}
+
+export interface StockAdjustment {
+  id: string;
+  productId: string;
+  changeKg: number;
+  resultingKg: number;
+  reason: string;
+  at: string;
+}
+
+export interface StoreSettings {
+  storeName: string;
+  phone: string;
+  address: string;
+  openTime: string;
+  closeTime: string;
+  defaultDeliveryFee: number;
+  defaultMinOrder: number;
+  freeDeliveryThreshold: number;
+  cancellationPolicy: string;
+  freshnessPolicy: string;
+}
+
 export type StaffRole = "admin" | "delivery";
 
 export interface StaffSession {
@@ -128,10 +173,12 @@ export interface StaffSession {
   riderId?: string | undefined;
 }
 
-export type NewProductInput = Pick<Product, "name" | "description" | "category" | "pricePerKg" | "stockKg">;
+export type NewProductInput = Pick<Product, "name" | "description" | "category" | "pricePerKg" | "stockKg" | "image" | "badge" | "pieces" | "available" | "popular">;
 export type NewAreaInput = Pick<DeliveryArea, "name" | "pincode" | "deliveryFee" | "minOrder" | "etaMinutes">;
+export type NewRiderInput = Pick<Rider, "name" | "phone" | "vehicle" | "onDuty">;
+export type NewCategoryInput = Pick<Category, "name" | "note" | "image" | "active">;
 
-/** The contract every data source implements: today the browser mock, later the REST backend. */
+/** The UI contract. The local demo implements every method; REST support depends on the supplied API contract. */
 export interface ShopServices {
   products: {
     list(): Promise<Product[]>;
@@ -139,8 +186,14 @@ export interface ShopServices {
     update(id: string, patch: Partial<Omit<Product, "id">>): Promise<Product>;
     remove(id: string): Promise<void>;
   };
+  categories: {
+    list(): Promise<Category[]>;
+    add(input: NewCategoryInput): Promise<Category>;
+    update(id: string, patch: Partial<Omit<Category, "id">>): Promise<Category>;
+  };
   inventory: {
-    adjustStock(id: string, changeKg: number): Promise<Product>;
+    adjustStock(id: string, changeKg: number, reason?: string): Promise<Product>;
+    history(): Promise<StockAdjustment[]>;
   };
   orders: {
     list(): Promise<Order[]>;
@@ -149,6 +202,10 @@ export interface ShopServices {
     updateStatus(orderId: string, status: OrderStatus): Promise<Order>;
     assignRider(orderId: string, riderId: string | null): Promise<Order>;
     acceptAssignment(orderId: string, riderId: string): Promise<Order>;
+    confirmPickup(orderId: string, riderId: string): Promise<Order>;
+    markOutForDelivery(orderId: string, riderId: string): Promise<Order>;
+    completeDelivery(orderId: string, riderId: string, collection: CollectionInput): Promise<Order>;
+    failDelivery(orderId: string, riderId: string, reason: string): Promise<Order>;
   };
   areas: {
     list(): Promise<DeliveryArea[]>;
@@ -157,7 +214,12 @@ export interface ShopServices {
   };
   riders: {
     list(): Promise<Rider[]>;
+    add(input: NewRiderInput): Promise<Rider>;
     update(id: string, patch: Partial<Omit<Rider, "id">>): Promise<Rider>;
+  };
+  settings: {
+    get(): Promise<StoreSettings>;
+    update(patch: Partial<StoreSettings>): Promise<StoreSettings>;
   };
   authentication: {
     currentSession(): Promise<StaffSession | null>;
@@ -169,7 +231,7 @@ export interface ShopServices {
 export const formatRupees = (amount: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
 
-export const formatWeight = (grams: number) => (grams >= 1000 ? `${grams / 1000} kg` : `${grams}g`);
+export const formatWeight = (grams: number) => (grams >= 1000 ? `${Number((grams / 1000).toFixed(2))} kg` : `${grams}g`);
 
 export function itemPrice(product: Pick<Product, "pricePerKg">, grams: number, quantity = 1): number {
   return Math.round((product.pricePerKg * grams * quantity) / 1000);
@@ -182,8 +244,8 @@ export function cartSubtotal(items: CartItem[], products: Product[]): number {
   }, 0);
 }
 
-export function deliveryCharge(subtotal: number, areaFee = DEFAULT_DELIVERY_FEE): number {
-  return subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : areaFee;
+export function deliveryCharge(subtotal: number, areaFee = DEFAULT_DELIVERY_FEE, threshold = FREE_DELIVERY_THRESHOLD): number {
+  return subtotal === 0 || subtotal >= threshold ? 0 : areaFee;
 }
 
 export function cartCount(items: CartItem[]): number {
@@ -191,8 +253,9 @@ export function cartCount(items: CartItem[]): number {
 }
 
 export function updateCartItem(items: CartItem[], productId: string, grams: number, change: number): CartItem[] {
+  if (!Number.isInteger(grams) || grams < 250 || grams % 250 !== 0) return items;
   const index = items.findIndex((item) => item.productId === productId && item.grams === grams);
-  if (index < 0) return change > 0 ? [...items, { productId, grams, quantity: change }] : items;
+  if (index < 0) return change > 0 ? [...items, { productId, grams, quantity: Math.min(change, 20) }] : items;
   const current = items[index];
   if (!current) return items;
   const quantity = Math.min(current.quantity + change, 20);
@@ -227,6 +290,10 @@ export function isActiveOrder(order: Order): boolean {
   return order.status !== "Delivered" && order.status !== "Cancelled";
 }
 
+export function isOrderAssignedTo(order: Order, riderId: string): boolean {
+  return order.riderId === riderId;
+}
+
 export function normalizeMobile(value: string): string {
   return value.replace(/\D/g, "").slice(-10);
 }
@@ -239,6 +306,14 @@ export function formatClock(date: Date): string {
   return new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).format(date);
 }
 
+export function formatDate(value: string): string {
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
+}
+
+export function formatDateTime(value: string): string {
+  return `${formatDate(value)}, ${formatClock(new Date(value))}`;
+}
+
 export function formatAddress(address: AddressDetails): string {
   return [address.house, address.street, address.area, address.city, address.pincode].filter(Boolean).join(", ");
 }
@@ -249,4 +324,13 @@ export function mapsUrl(address: AddressDetails): string {
 
 export function slugify(value: string): string {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+
+export function amountDue(order: Order): number {
+  return Math.max(0, order.total - (order.amountCollected ?? 0));
+}
+
+export function paymentStatusFor(order: Pick<Order, "total">, amount: number): PaymentStatus {
+  if (amount >= order.total) return "Collected";
+  return "Partially paid";
 }

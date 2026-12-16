@@ -10,14 +10,38 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
 import { Route as ProductsRouteImport } from './routes/products'
+import { Route as ShopRouteImport } from './routes/shop'
+import { Route as TrackOrderRouteImport } from './routes/track-order'
+import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as CategorySlugRouteImport } from './routes/category/$slug'
+import { Route as DeliveryDashboardRouteImport } from './routes/delivery/dashboard'
+import { Route as DeliveryLoginRouteImport } from './routes/delivery/login'
+import { Route as OrderConfirmationIndexRouteImport } from './routes/order-confirmation/index'
+import { Route as OrderConfirmationOrderIdRouteImport } from './routes/order-confirmation/$orderId'
+import { Route as ProductIdRouteImport } from './routes/product/$id'
+import { Route as AdminAdminCategoriesRouteImport } from './routes/_admin/admin/categories'
+import { Route as AdminAdminDashboardRouteImport } from './routes/_admin/admin/dashboard'
+import { Route as AdminAdminDeliveryAreasRouteImport } from './routes/_admin/admin/delivery-areas'
+import { Route as AdminAdminDeliveryPartnersRouteImport } from './routes/_admin/admin/delivery-partners'
+import { Route as AdminAdminInventoryRouteImport } from './routes/_admin/admin/inventory'
+import { Route as AdminAdminOrdersRouteImport } from './routes/_admin/admin/orders'
+import { Route as AdminAdminProductsRouteImport } from './routes/_admin/admin/products'
+import { Route as AdminAdminReportsRouteImport } from './routes/_admin/admin/reports'
+import { Route as AdminAdminSettingsRouteImport } from './routes/_admin/admin/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/_admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartRoute = CartRouteImport.update({
@@ -30,6 +54,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyOrdersRoute = MyOrdersRouteImport.update({
+  id: '/my-orders',
+  path: '/my-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrderConfirmationRoute = OrderConfirmationRouteImport.update({
   id: '/order-confirmation',
   path: '/order-confirmation',
@@ -40,49 +69,274 @@ const ProductsRoute = ProductsRouteImport.update({
   path: '/products',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopRoute = ShopRouteImport.update({
+  id: '/shop',
+  path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackOrderRoute = TrackOrderRouteImport.update({
+  id: '/track-order',
+  path: '/track-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategorySlugRoute = CategorySlugRouteImport.update({
+  id: '/category/$slug',
+  path: '/category/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveryDashboardRoute = DeliveryDashboardRouteImport.update({
+  id: '/delivery/dashboard',
+  path: '/delivery/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveryLoginRoute = DeliveryLoginRouteImport.update({
+  id: '/delivery/login',
+  path: '/delivery/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderConfirmationIndexRoute = OrderConfirmationIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrderConfirmationRoute,
+} as any)
+const OrderConfirmationOrderIdRoute =
+  OrderConfirmationOrderIdRouteImport.update({
+    id: '/$orderId',
+    path: '/$orderId',
+    getParentRoute: () => OrderConfirmationRoute,
+  } as any)
+const ProductIdRoute = ProductIdRouteImport.update({
+  id: '/product/$id',
+  path: '/product/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAdminCategoriesRoute = AdminAdminCategoriesRouteImport.update({
+  id: '/admin/categories',
+  path: '/admin/categories',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminDashboardRoute = AdminAdminDashboardRouteImport.update({
+  id: '/admin/dashboard',
+  path: '/admin/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminDeliveryAreasRoute = AdminAdminDeliveryAreasRouteImport.update({
+  id: '/admin/delivery-areas',
+  path: '/admin/delivery-areas',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminDeliveryPartnersRoute =
+  AdminAdminDeliveryPartnersRouteImport.update({
+    id: '/admin/delivery-partners',
+    path: '/admin/delivery-partners',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminAdminInventoryRoute = AdminAdminInventoryRouteImport.update({
+  id: '/admin/inventory',
+  path: '/admin/inventory',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminOrdersRoute = AdminAdminOrdersRouteImport.update({
+  id: '/admin/orders',
+  path: '/admin/orders',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminProductsRoute = AdminAdminProductsRouteImport.update({
+  id: '/admin/products',
+  path: '/admin/products',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminReportsRoute = AdminAdminReportsRouteImport.update({
+  id: '/admin/reports',
+  path: '/admin/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminSettingsRoute = AdminAdminSettingsRouteImport.update({
+  id: '/admin/settings',
+  path: '/admin/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/order-confirmation': typeof OrderConfirmationRoute
+  '/my-orders': typeof MyOrdersRoute
+  '/order-confirmation': typeof OrderConfirmationRouteWithChildren
   '/products': typeof ProductsRoute
+  '/shop': typeof ShopRoute
+  '/track-order': typeof TrackOrderRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/category/$slug': typeof CategorySlugRoute
+  '/delivery/dashboard': typeof DeliveryDashboardRoute
+  '/delivery/login': typeof DeliveryLoginRoute
+  '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/product/$id': typeof ProductIdRoute
+  '/order-confirmation/': typeof OrderConfirmationIndexRoute
+  '/admin/categories': typeof AdminAdminCategoriesRoute
+  '/admin/dashboard': typeof AdminAdminDashboardRoute
+  '/admin/delivery-areas': typeof AdminAdminDeliveryAreasRoute
+  '/admin/delivery-partners': typeof AdminAdminDeliveryPartnersRoute
+  '/admin/inventory': typeof AdminAdminInventoryRoute
+  '/admin/orders': typeof AdminAdminOrdersRoute
+  '/admin/products': typeof AdminAdminProductsRoute
+  '/admin/reports': typeof AdminAdminReportsRoute
+  '/admin/settings': typeof AdminAdminSettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/order-confirmation': typeof OrderConfirmationRoute
+  '/my-orders': typeof MyOrdersRoute
   '/products': typeof ProductsRoute
+  '/shop': typeof ShopRoute
+  '/track-order': typeof TrackOrderRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/category/$slug': typeof CategorySlugRoute
+  '/delivery/dashboard': typeof DeliveryDashboardRoute
+  '/delivery/login': typeof DeliveryLoginRoute
+  '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/product/$id': typeof ProductIdRoute
+  '/order-confirmation': typeof OrderConfirmationIndexRoute
+  '/admin/categories': typeof AdminAdminCategoriesRoute
+  '/admin/dashboard': typeof AdminAdminDashboardRoute
+  '/admin/delivery-areas': typeof AdminAdminDeliveryAreasRoute
+  '/admin/delivery-partners': typeof AdminAdminDeliveryPartnersRoute
+  '/admin/inventory': typeof AdminAdminInventoryRoute
+  '/admin/orders': typeof AdminAdminOrdersRoute
+  '/admin/products': typeof AdminAdminProductsRoute
+  '/admin/reports': typeof AdminAdminReportsRoute
+  '/admin/settings': typeof AdminAdminSettingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_admin': typeof AdminRouteWithChildren
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/order-confirmation': typeof OrderConfirmationRoute
+  '/my-orders': typeof MyOrdersRoute
+  '/order-confirmation': typeof OrderConfirmationRouteWithChildren
   '/products': typeof ProductsRoute
+  '/shop': typeof ShopRoute
+  '/track-order': typeof TrackOrderRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/category/$slug': typeof CategorySlugRoute
+  '/delivery/dashboard': typeof DeliveryDashboardRoute
+  '/delivery/login': typeof DeliveryLoginRoute
+  '/order-confirmation/$orderId': typeof OrderConfirmationOrderIdRoute
+  '/product/$id': typeof ProductIdRoute
+  '/order-confirmation/': typeof OrderConfirmationIndexRoute
+  '/_admin/admin/categories': typeof AdminAdminCategoriesRoute
+  '/_admin/admin/dashboard': typeof AdminAdminDashboardRoute
+  '/_admin/admin/delivery-areas': typeof AdminAdminDeliveryAreasRoute
+  '/_admin/admin/delivery-partners': typeof AdminAdminDeliveryPartnersRoute
+  '/_admin/admin/inventory': typeof AdminAdminInventoryRoute
+  '/_admin/admin/orders': typeof AdminAdminOrdersRoute
+  '/_admin/admin/products': typeof AdminAdminProductsRoute
+  '/_admin/admin/reports': typeof AdminAdminReportsRoute
+  '/_admin/admin/settings': typeof AdminAdminSettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cart' | '/checkout' | '/order-confirmation' | '/products'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/checkout' | '/order-confirmation' | '/products'
-  id:
-    | '__root__'
+  fullPaths:
     | '/'
     | '/cart'
     | '/checkout'
+    | '/my-orders'
     | '/order-confirmation'
     | '/products'
+    | '/shop'
+    | '/track-order'
+    | '/admin/login'
+    | '/category/$slug'
+    | '/delivery/dashboard'
+    | '/delivery/login'
+    | '/order-confirmation/$orderId'
+    | '/product/$id'
+    | '/order-confirmation/'
+    | '/admin/categories'
+    | '/admin/dashboard'
+    | '/admin/delivery-areas'
+    | '/admin/delivery-partners'
+    | '/admin/inventory'
+    | '/admin/orders'
+    | '/admin/products'
+    | '/admin/reports'
+    | '/admin/settings'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/cart'
+    | '/checkout'
+    | '/my-orders'
+    | '/products'
+    | '/shop'
+    | '/track-order'
+    | '/admin/login'
+    | '/category/$slug'
+    | '/delivery/dashboard'
+    | '/delivery/login'
+    | '/order-confirmation/$orderId'
+    | '/product/$id'
+    | '/order-confirmation'
+    | '/admin/categories'
+    | '/admin/dashboard'
+    | '/admin/delivery-areas'
+    | '/admin/delivery-partners'
+    | '/admin/inventory'
+    | '/admin/orders'
+    | '/admin/products'
+    | '/admin/reports'
+    | '/admin/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/_admin'
+    | '/cart'
+    | '/checkout'
+    | '/my-orders'
+    | '/order-confirmation'
+    | '/products'
+    | '/shop'
+    | '/track-order'
+    | '/admin/login'
+    | '/category/$slug'
+    | '/delivery/dashboard'
+    | '/delivery/login'
+    | '/order-confirmation/$orderId'
+    | '/product/$id'
+    | '/order-confirmation/'
+    | '/_admin/admin/categories'
+    | '/_admin/admin/dashboard'
+    | '/_admin/admin/delivery-areas'
+    | '/_admin/admin/delivery-partners'
+    | '/_admin/admin/inventory'
+    | '/_admin/admin/orders'
+    | '/_admin/admin/products'
+    | '/_admin/admin/reports'
+    | '/_admin/admin/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
-  OrderConfirmationRoute: typeof OrderConfirmationRoute
+  MyOrdersRoute: typeof MyOrdersRoute
+  OrderConfirmationRoute: typeof OrderConfirmationRouteWithChildren
   ProductsRoute: typeof ProductsRoute
+  ShopRoute: typeof ShopRoute
+  TrackOrderRoute: typeof TrackOrderRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  CategorySlugRoute: typeof CategorySlugRoute
+  DeliveryDashboardRoute: typeof DeliveryDashboardRoute
+  DeliveryLoginRoute: typeof DeliveryLoginRoute
+  ProductIdRoute: typeof ProductIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_admin': {
+      id: '/_admin'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cart': {
@@ -108,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-orders': {
+      id: '/my-orders'
+      path: '/my-orders'
+      fullPath: '/my-orders'
+      preLoaderRoute: typeof MyOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/order-confirmation': {
       id: '/order-confirmation'
       path: '/order-confirmation'
@@ -122,15 +390,189 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shop': {
+      id: '/shop'
+      path: '/shop'
+      fullPath: '/shop'
+      preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track-order': {
+      id: '/track-order'
+      path: '/track-order'
+      fullPath: '/track-order'
+      preLoaderRoute: typeof TrackOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/category/$slug': {
+      id: '/category/$slug'
+      path: '/category/$slug'
+      fullPath: '/category/$slug'
+      preLoaderRoute: typeof CategorySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delivery/dashboard': {
+      id: '/delivery/dashboard'
+      path: '/delivery/dashboard'
+      fullPath: '/delivery/dashboard'
+      preLoaderRoute: typeof DeliveryDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delivery/login': {
+      id: '/delivery/login'
+      path: '/delivery/login'
+      fullPath: '/delivery/login'
+      preLoaderRoute: typeof DeliveryLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order-confirmation/': {
+      id: '/order-confirmation/'
+      path: '/'
+      fullPath: '/order-confirmation/'
+      preLoaderRoute: typeof OrderConfirmationIndexRouteImport
+      parentRoute: typeof OrderConfirmationRoute
+    }
+    '/order-confirmation/$orderId': {
+      id: '/order-confirmation/$orderId'
+      path: '/$orderId'
+      fullPath: '/order-confirmation/$orderId'
+      preLoaderRoute: typeof OrderConfirmationOrderIdRouteImport
+      parentRoute: typeof OrderConfirmationRoute
+    }
+    '/product/$id': {
+      id: '/product/$id'
+      path: '/product/$id'
+      fullPath: '/product/$id'
+      preLoaderRoute: typeof ProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_admin/admin/categories': {
+      id: '/_admin/admin/categories'
+      path: '/admin/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminAdminCategoriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/dashboard': {
+      id: '/_admin/admin/dashboard'
+      path: '/admin/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AdminAdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/delivery-areas': {
+      id: '/_admin/admin/delivery-areas'
+      path: '/admin/delivery-areas'
+      fullPath: '/admin/delivery-areas'
+      preLoaderRoute: typeof AdminAdminDeliveryAreasRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/delivery-partners': {
+      id: '/_admin/admin/delivery-partners'
+      path: '/admin/delivery-partners'
+      fullPath: '/admin/delivery-partners'
+      preLoaderRoute: typeof AdminAdminDeliveryPartnersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/inventory': {
+      id: '/_admin/admin/inventory'
+      path: '/admin/inventory'
+      fullPath: '/admin/inventory'
+      preLoaderRoute: typeof AdminAdminInventoryRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/orders': {
+      id: '/_admin/admin/orders'
+      path: '/admin/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminAdminOrdersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/products': {
+      id: '/_admin/admin/products'
+      path: '/admin/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof AdminAdminProductsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/reports': {
+      id: '/_admin/admin/reports'
+      path: '/admin/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminAdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/settings': {
+      id: '/_admin/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminAdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminAdminCategoriesRoute: typeof AdminAdminCategoriesRoute
+  AdminAdminDashboardRoute: typeof AdminAdminDashboardRoute
+  AdminAdminDeliveryAreasRoute: typeof AdminAdminDeliveryAreasRoute
+  AdminAdminDeliveryPartnersRoute: typeof AdminAdminDeliveryPartnersRoute
+  AdminAdminInventoryRoute: typeof AdminAdminInventoryRoute
+  AdminAdminOrdersRoute: typeof AdminAdminOrdersRoute
+  AdminAdminProductsRoute: typeof AdminAdminProductsRoute
+  AdminAdminReportsRoute: typeof AdminAdminReportsRoute
+  AdminAdminSettingsRoute: typeof AdminAdminSettingsRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAdminCategoriesRoute: AdminAdminCategoriesRoute,
+  AdminAdminDashboardRoute: AdminAdminDashboardRoute,
+  AdminAdminDeliveryAreasRoute: AdminAdminDeliveryAreasRoute,
+  AdminAdminDeliveryPartnersRoute: AdminAdminDeliveryPartnersRoute,
+  AdminAdminInventoryRoute: AdminAdminInventoryRoute,
+  AdminAdminOrdersRoute: AdminAdminOrdersRoute,
+  AdminAdminProductsRoute: AdminAdminProductsRoute,
+  AdminAdminReportsRoute: AdminAdminReportsRoute,
+  AdminAdminSettingsRoute: AdminAdminSettingsRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface OrderConfirmationRouteChildren {
+  OrderConfirmationOrderIdRoute: typeof OrderConfirmationOrderIdRoute
+  OrderConfirmationIndexRoute: typeof OrderConfirmationIndexRoute
+}
+
+const OrderConfirmationRouteChildren: OrderConfirmationRouteChildren = {
+  OrderConfirmationOrderIdRoute: OrderConfirmationOrderIdRoute,
+  OrderConfirmationIndexRoute: OrderConfirmationIndexRoute,
+}
+
+const OrderConfirmationRouteWithChildren =
+  OrderConfirmationRoute._addFileChildren(OrderConfirmationRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
-  OrderConfirmationRoute: OrderConfirmationRoute,
+  MyOrdersRoute: MyOrdersRoute,
+  OrderConfirmationRoute: OrderConfirmationRouteWithChildren,
   ProductsRoute: ProductsRoute,
+  ShopRoute: ShopRoute,
+  TrackOrderRoute: TrackOrderRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  CategorySlugRoute: CategorySlugRoute,
+  DeliveryDashboardRoute: DeliveryDashboardRoute,
+  DeliveryLoginRoute: DeliveryLoginRoute,
+  ProductIdRoute: ProductIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
